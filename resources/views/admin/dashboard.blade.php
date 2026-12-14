@@ -3,13 +3,13 @@
 @section('title', 'Dashboard Admin')
 
 @section('content')
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div class="mb-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+        <div>
             <h1 class="text-2xl font-bold text-slate-900">Dashboard Admin</h1>
-            <p class="mt-1 text-sm text-slate-600">Ringkasan operasional dan administrasi sistem RentRide.</p>
+            <p class="mt-1 text-sm text-slate-600">Ringkasan operasional, statistik transaksi, dan administrasi sistem RentRide.</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
                 <p class="text-sm font-medium text-slate-500">Total Kendaraan</p>
                 <p class="mt-2 text-3xl font-bold text-slate-900">{{ $stats['total_vehicles'] }}</p>
@@ -42,30 +42,65 @@
             </div>
         </div>
 
-        <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 class="text-base font-semibold text-slate-900">Modul Administrasi</h2>
-            <p class="mt-1 text-sm text-slate-600">
-                Akses cepat pengelolaan armada kendaraan dan kategori.
-            </p>
-            <div class="mt-4 flex flex-wrap gap-3">
-                <a href="{{ route('admin.vehicles.index') }}" class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition">
-                    Kelola Kendaraan
-                </a>
-                <a href="{{ route('admin.bookings.index') }}" class="inline-flex items-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 transition">
-                    Kelola Pemesanan
-                </a>
-                <a href="{{ route('admin.payments.index') }}" class="inline-flex items-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
-                    Verifikasi Pembayaran
-                </a>
-                <a href="{{ route('admin.rentals.index') }}" class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
-                    Kelola Penyewaan
-                </a>
-                <a href="{{ route('admin.categories.index') }}" class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
-                    Kelola Kategori
-                </a>
-                <a href="{{ route('vehicles.index') }}" class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
-                    Lihat Katalog Publik
-                </a>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {{-- Kendaraan Terpopuler --}}
+            <div class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+                <div class="border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-900">Kendaraan Paling Sering Disewa</h2>
+                    <a href="{{ route('admin.reports.index') }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                        Lihat Laporan &rarr;
+                    </a>
+                </div>
+                @if ($topVehicles->isEmpty())
+                    <div class="px-6 py-8 text-center text-sm text-slate-500">Belum ada data penyewaan.</div>
+                @else
+                    <ul class="divide-y divide-slate-100">
+                        @foreach ($topVehicles as $item)
+                            <li class="px-6 py-3.5 flex items-center justify-between gap-3 text-sm">
+                                <div>
+                                    <p class="font-semibold text-slate-900">{{ $item->name }}</p>
+                                    <p class="text-xs text-slate-500">{{ $item->category_name ?? '-' }} &middot; <span class="font-mono">{{ $item->plate_number }}</span></p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-bold text-indigo-600">{{ $item->rental_count }}x sewa</p>
+                                    <p class="text-xs text-slate-500">{{ $item->total_days }} hari</p>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+
+            {{-- Booking Terbaru --}}
+            <div class="rounded-2xl border border-slate-200 bg-white shadow-xs overflow-hidden">
+                <div class="border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+                    <h2 class="text-base font-bold text-slate-900">Pemesanan Terbaru</h2>
+                    <a href="{{ route('admin.bookings.index') }}" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                        Semua Booking &rarr;
+                    </a>
+                </div>
+                @if ($recentBookings->isEmpty())
+                    <div class="px-6 py-8 text-center text-sm text-slate-500">Belum ada pemesanan masuk.</div>
+                @else
+                    <ul class="divide-y divide-slate-100">
+                        @foreach ($recentBookings as $booking)
+                            <li class="px-6 py-3.5 flex items-center justify-between gap-3 text-sm">
+                                <div>
+                                    <a href="{{ route('admin.bookings.show', $booking) }}" class="font-mono text-xs font-bold text-indigo-600 hover:underline">
+                                        {{ $booking->booking_code }}
+                                    </a>
+                                    <p class="text-xs text-slate-600">{{ $booking->user?->name ?? '-' }} &middot; {{ $booking->vehicle?->name ?? '-' }}</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+                                        {{ $booking->status->label() }}
+                                    </span>
+                                    <p class="mt-0.5 text-xs font-medium text-slate-800">Rp {{ number_format((float) $booking->total_price, 0, ',', '.') }}</p>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
         </div>
     </div>

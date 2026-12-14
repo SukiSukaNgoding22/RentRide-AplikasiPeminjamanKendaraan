@@ -29,6 +29,9 @@
                                 <a href="{{ route('customer.bookings.index') }}" class="hover:text-indigo-600 transition {{ request()->routeIs('customer.bookings.*') ? 'text-indigo-600 font-semibold' : '' }}">
                                     Pemesanan Saya
                                 </a>
+                                <a href="{{ route('customer.profile.edit') }}" class="hover:text-indigo-600 transition {{ request()->routeIs('customer.profile.*') ? 'text-indigo-600 font-semibold' : '' }}">
+                                    Profil Saya
+                                </a>
                             @endif
                         @endauth
                     </nav>

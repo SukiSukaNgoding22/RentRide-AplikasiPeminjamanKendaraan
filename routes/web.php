@@ -4,6 +4,9 @@ use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\RentalController as AdminRentalController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\SettingController as AdminSettingController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\VehicleCategoryController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Auth\LoginController;
@@ -11,6 +14,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Customer\BookingController as CustomerBookingController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\Customer\PaymentController as CustomerPaymentController;
+use App\Http\Controllers\Customer\ProfileController as CustomerProfileController;
 use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\RentalController as StaffRentalController;
@@ -55,6 +59,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show'])->name('bookings.show');
             Route::patch('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel'])->name('bookings.cancel');
             Route::post('/bookings/{booking}/payments', [CustomerPaymentController::class, 'store'])->name('bookings.payments.store');
+
+            Route::get('/profile', [CustomerProfileController::class, 'edit'])->name('profile.edit');
+            Route::put('/profile', [CustomerProfileController::class, 'update'])->name('profile.update');
+            Route::put('/profile/password', [CustomerProfileController::class, 'updatePassword'])->name('profile.password');
         });
 
     Route::prefix('admin')
@@ -82,6 +90,18 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/rentals', [AdminRentalController::class, 'index'])->name('rentals.index');
             Route::get('/rentals/{rental}', [AdminRentalController::class, 'show'])->name('rentals.show');
+
+            Route::get('/reports', [AdminReportController::class, 'index'])->name('reports.index');
+
+            Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+            Route::get('/users/create', [AdminUserController::class, 'create'])->name('users.create');
+            Route::post('/users', [AdminUserController::class, 'store'])->name('users.store');
+            Route::get('/users/{user}/edit', [AdminUserController::class, 'edit'])->name('users.edit');
+            Route::put('/users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+            Route::patch('/users/{user}/toggle-status', [AdminUserController::class, 'toggleStatus'])->name('users.toggle-status');
+
+            Route::get('/settings', [AdminSettingController::class, 'edit'])->name('settings.edit');
+            Route::put('/settings', [AdminSettingController::class, 'update'])->name('settings.update');
         });
 
     Route::prefix('staff')
