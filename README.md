@@ -2,12 +2,6 @@
 
 RentRide adalah aplikasi manajemen penyewaan kendaraan (motor dan mobil) berbasis web untuk satu perusahaan rental kendaraan, dibangun dengan **Laravel 12**, **Blade + Tailwind CSS**, **MySQL 8.0**, serta **Docker Compose** (Nginx + PHP-FPM).
 
-## Dokumentasi Proyek
-
-- [PRD — Product Requirements Document](.ai/PRD.md): Spesifikasi produk, arsitektur sistem, tech stack, aturan bisnis, alur status, roadmap, dan ruang lingkup MVP.
-- [ERD — Entity Relationship Diagram](.ai/ERD.md): Skema 12 tabel MySQL, daftar enum, constraint integritas, dan relasi antar entitas.
-- [AGENTS.md](AGENTS.md): Aturan dan alur kerja pengembangan untuk AI agent.
-
 ## User Roles
 
 - **Customer:** Mencari kendaraan, mengecek ketersediaan tanggal, melakukan pemesanan, mengunggah bukti pembayaran, dan memantau status booking.

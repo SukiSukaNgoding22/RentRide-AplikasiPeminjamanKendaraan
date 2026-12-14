@@ -23,3 +23,12 @@ yarn-error.log
 /.zed
 .DS_Store
 Thumbs.db
+
+# AI assistant & local specs
+/.ai/
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
+/.claude/
+/.cursor/
+/.gemini/
