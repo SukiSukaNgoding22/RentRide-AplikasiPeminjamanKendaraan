@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\RentalController as AdminRentalController;
 use App\Http\Controllers\Admin\VehicleCategoryController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Auth\LoginController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Customer\DashboardController as CustomerDashboardContro
 use App\Http\Controllers\Customer\PaymentController as CustomerPaymentController;
 use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
+use App\Http\Controllers\Staff\RentalController as StaffRentalController;
 use App\Http\Controllers\VehicleCatalogController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -77,6 +79,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/payments/{payment}', [AdminPaymentController::class, 'show'])->name('payments.show');
             Route::patch('/payments/{payment}/verify', [AdminPaymentController::class, 'verify'])->name('payments.verify');
             Route::patch('/payments/{payment}/reject', [AdminPaymentController::class, 'reject'])->name('payments.reject');
+
+            Route::get('/rentals', [AdminRentalController::class, 'index'])->name('rentals.index');
+            Route::get('/rentals/{rental}', [AdminRentalController::class, 'show'])->name('rentals.show');
         });
 
     Route::prefix('staff')
@@ -84,5 +89,12 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:staff')
         ->group(function () {
             Route::get('/dashboard', [StaffDashboardController::class, 'index'])->name('dashboard');
+
+            Route::get('/rentals', [StaffRentalController::class, 'index'])->name('rentals.index');
+            Route::get('/rentals/{rental}', [StaffRentalController::class, 'show'])->name('rentals.show');
+            Route::post('/rentals/{rental}/handover', [StaffRentalController::class, 'handover'])->name('rentals.handover');
+            Route::post('/rentals/{rental}/return', [StaffRentalController::class, 'completeReturn'])->name('rentals.return');
+            Route::post('/rentals/{rental}/charges', [StaffRentalController::class, 'storeCharge'])->name('rentals.charges.store');
+            Route::patch('/rentals/{rental}/charges/{charge}/paid', [StaffRentalController::class, 'markChargePaid'])->name('rentals.charges.paid');
         });
 });

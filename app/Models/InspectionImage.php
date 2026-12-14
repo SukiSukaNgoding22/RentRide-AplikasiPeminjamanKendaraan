@@ -22,4 +22,9 @@ class InspectionImage extends Model
     {
         return $this->belongsTo(Inspection::class);
     }
+
+    public function getUrlAttribute(): string
+    {
+        return asset('storage/'.$this->image_path);
+    }
 }

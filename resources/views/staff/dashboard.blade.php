@@ -29,9 +29,11 @@
         </div>
 
         <div class="rounded-xl border border-slate-200 bg-white shadow-xs overflow-hidden">
-            <div class="border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+            <div class="border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-3">
                 <h2 class="text-base font-semibold text-slate-900">Jadwal Penyewaan Aktif</h2>
-                <span class="text-xs text-slate-500">Fitur serah terima &amp; inspeksi hadir di Phase 6</span>
+                <a href="{{ route('staff.rentals.index') }}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+                    Lihat Semua Jadwal &rarr;
+                </a>
             </div>
             @if ($upcomingRentals->isEmpty())
                 <div class="px-6 py-10 text-center text-sm text-slate-500">
@@ -46,6 +48,7 @@
                                 <th class="px-6 py-3">Customer</th>
                                 <th class="px-6 py-3">Kendaraan</th>
                                 <th class="px-6 py-3">Status Rental</th>
+                                <th class="px-6 py-3 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200 bg-white">
@@ -60,6 +63,11 @@
                                         <span class="inline-flex rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
                                             {{ $rental->status->label() }}
                                         </span>
+                                    </td>
+                                    <td class="px-6 py-4 text-right">
+                                        <a href="{{ route('staff.rentals.show', $rental) }}" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition">
+                                            Proses
+                                        </a>
                                     </td>
                                 </tr>
                             @endforeach

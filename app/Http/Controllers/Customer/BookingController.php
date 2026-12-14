@@ -66,7 +66,15 @@ class BookingController extends Controller
 
         $this->bookingService->expireOverdueBookings($booking->vehicle_id);
         $booking->refresh();
-        $booking->load(['vehicle.category', 'vehicle.primaryImage', 'vehicle.images', 'payments', 'rental']);
+        $booking->load([
+            'vehicle.category',
+            'vehicle.primaryImage',
+            'vehicle.images',
+            'payments',
+            'rental.additionalCharges',
+            'rental.preRentalInspection',
+            'rental.postRentalInspection',
+        ]);
 
         $bankInfo = $this->bookingService->getBankTransferInfo();
 

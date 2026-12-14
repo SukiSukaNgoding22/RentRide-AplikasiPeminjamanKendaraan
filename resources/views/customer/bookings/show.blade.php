@@ -192,6 +192,51 @@
                             </div>
                         </div>
                     @endif
+
+                    @if ($booking->rental)
+                        <div class="pt-5 border-t border-slate-200 space-y-3">
+                            <h3 class="text-sm font-bold text-slate-900">Status Operasional Penyewaan</h3>
+                            <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                <div class="rounded-lg bg-slate-50 border border-slate-100 p-3">
+                                    <dt class="text-slate-500">Status Unit</dt>
+                                    <dd class="mt-0.5 font-semibold text-slate-900">{{ $booking->rental->status->label() }}</dd>
+                                </div>
+                                <div class="rounded-lg bg-slate-50 border border-slate-100 p-3">
+                                    <dt class="text-slate-500">Waktu Pengambilan</dt>
+                                    <dd class="mt-0.5 font-semibold text-slate-900">{{ $booking->rental->pickup_at?->format('d M Y, H:i') ?? 'Belum diambil' }}</dd>
+                                </div>
+                                <div class="rounded-lg bg-slate-50 border border-slate-100 p-3">
+                                    <dt class="text-slate-500">Waktu Pengembalian</dt>
+                                    <dd class="mt-0.5 font-semibold text-slate-900">
+                                        @if ($booking->rental->actual_return_at)
+                                            {{ $booking->rental->actual_return_at->format('d M Y, H:i') }}
+                                        @elseif ($booking->rental->expected_return_at)
+                                            {{ $booking->rental->expected_return_at->format('d M Y, H:i') }} (target)
+                                        @else
+                                            -
+                                        @endif
+                                    </dd>
+                                </div>
+                            </dl>
+
+                            @if ($booking->rental->additionalCharges->isNotEmpty())
+                                <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950">
+                                    <p class="font-bold mb-2">Catatan Biaya Tambahan:</p>
+                                    <ul class="space-y-1">
+                                        @foreach ($booking->rental->additionalCharges as $charge)
+                                            <li class="flex justify-between gap-2">
+                                                <span>{{ $charge->description }}</span>
+                                                <span class="font-semibold">
+                                                    Rp {{ number_format((float) $charge->amount, 0, ',', '.') }}
+                                                    ({{ $charge->is_paid ? 'Lunas' : 'Belum Lunas' }})
+                                                </span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
                 </div>
             </div>
 

@@ -57,6 +57,9 @@
                 <a href="{{ route('admin.payments.index') }}" class="inline-flex items-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 transition">
                     Verifikasi Pembayaran
                 </a>
+                <a href="{{ route('admin.rentals.index') }}" class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+                    Kelola Penyewaan
+                </a>
                 <a href="{{ route('admin.categories.index') }}" class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
                     Kelola Kategori
                 </a>

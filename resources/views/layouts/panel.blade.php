@@ -102,6 +102,12 @@
                                 </svg>
                                 <span>Verifikasi Pembayaran</span>
                             </a>
+                            <a href="{{ route('admin.rentals.index') }}" class="{{ $navItemClass(request()->routeIs('admin.rentals.*')) }}">
+                                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>Kelola Penyewaan</span>
+                            </a>
                         </div>
                     </div>
 
@@ -126,6 +132,30 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
                                 </svg>
                                 <span>Dashboard</span>
+                            </a>
+                            <a href="{{ route('staff.rentals.index') }}" class="{{ $navItemClass(request()->routeIs('staff.rentals.*') && ! request()->filled('status')) }}">
+                                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                <span>Semua Jadwal Rental</span>
+                            </a>
+                            <a href="{{ route('staff.rentals.index', ['status' => 'scheduled']) }}" class="{{ $navItemClass(request()->routeIs('staff.rentals.index') && request('status') === 'scheduled') }}">
+                                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>Siap Serah Terima</span>
+                            </a>
+                            <a href="{{ route('staff.rentals.index', ['status' => 'ongoing']) }}" class="{{ $navItemClass(request()->routeIs('staff.rentals.index') && request('status') === 'ongoing') }}">
+                                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                                <span>Sedang Disewa</span>
+                            </a>
+                            <a href="{{ route('staff.rentals.index', ['status' => 'returned']) }}" class="{{ $navItemClass(request()->routeIs('staff.rentals.index') && request('status') === 'returned') }}">
+                                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                                <span>Riwayat Pengembalian</span>
                             </a>
                         </div>
                     </div>
