@@ -97,6 +97,44 @@
                         @endif
                     </dl>
                 </div>
+
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+                    <h2 class="text-base font-bold text-slate-900">Riwayat Pembayaran</h2>
+                    @if ($booking->payments->isEmpty())
+                        <p class="mt-3 text-sm text-slate-500">Customer belum mengunggah bukti pembayaran.</p>
+                    @else
+                        <div class="mt-4 space-y-3">
+                            @foreach ($booking->payments->sortByDesc('id') as $payment)
+                                @php
+                                    $payBadge = match ($payment->status) {
+                                        \App\Enums\PaymentStatus::Pending => 'bg-amber-50 text-amber-700',
+                                        \App\Enums\PaymentStatus::Verified => 'bg-emerald-50 text-emerald-700',
+                                        \App\Enums\PaymentStatus::Rejected => 'bg-rose-50 text-rose-700',
+                                    };
+                                @endphp
+                                <div class="rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                                    <div>
+                                        <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $payBadge }}">
+                                            {{ $payment->status->label() }}
+                                        </span>
+                                        <p class="mt-1 text-xs text-slate-500">
+                                            Diunggah {{ $payment->paid_at?->format('d M Y, H:i') ?? $payment->created_at->format('d M Y, H:i') }}
+                                            @if ($payment->verifier)
+                                                &middot; Diproses oleh {{ $payment->verifier->name }}
+                                            @endif
+                                        </p>
+                                        @if ($payment->rejection_reason)
+                                            <p class="mt-1 text-xs text-rose-700">Alasan: {{ $payment->rejection_reason }}</p>
+                                        @endif
+                                    </div>
+                                    <a href="{{ route('admin.payments.show', $payment) }}" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                                        Periksa Pembayaran
+                                    </a>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
             </div>
 
             <div>

@@ -97,25 +97,101 @@
                     </dl>
                 </div>
 
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-                    <h2 class="text-base font-bold text-slate-900">Informasi Pembayaran (Transfer Bank Manual)</h2>
-                    <dl class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-                        <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
-                            <dt class="text-xs text-slate-500">Bank</dt>
-                            <dd class="mt-0.5 font-bold text-slate-900">{{ $bankInfo['bank_name'] }}</dd>
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Informasi Pembayaran (Transfer Bank Manual)</h2>
+                        <dl class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+                            <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
+                                <dt class="text-xs text-slate-500">Bank</dt>
+                                <dd class="mt-0.5 font-bold text-slate-900">{{ $bankInfo['bank_name'] }}</dd>
+                            </div>
+                            <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
+                                <dt class="text-xs text-slate-500">No. Rekening</dt>
+                                <dd class="mt-0.5 font-mono font-bold text-slate-900">{{ $bankInfo['bank_account_number'] }}</dd>
+                            </div>
+                            <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
+                                <dt class="text-xs text-slate-500">Atas Nama</dt>
+                                <dd class="mt-0.5 font-bold text-slate-900">{{ $bankInfo['bank_account_holder'] }}</dd>
+                            </div>
+                        </dl>
+                    </div>
+
+                    @if ($booking->status === \App\Enums\BookingStatus::AwaitingPayment)
+                        <div class="pt-5 border-t border-slate-200">
+                            <h3 class="text-sm font-bold text-slate-900">Unggah Bukti Transfer</h3>
+                            <p class="mt-1 text-xs text-slate-500">
+                                Transfer sebesar <strong>Rp {{ number_format((float) $booking->total_price, 0, ',', '.') }}</strong> ke rekening di atas lalu unggah bukti transfer (JPG, PNG, WEBP, atau PDF, maks. 4 MB).
+                            </p>
+
+                            <form method="POST" action="{{ route('customer.bookings.payments.store', $booking) }}" enctype="multipart/form-data" class="mt-4 space-y-4">
+                                @csrf
+                                <div>
+                                    <input
+                                        id="proof"
+                                        name="proof"
+                                        type="file"
+                                        required
+                                        accept="image/jpeg,image/png,image/webp,application/pdf"
+                                        class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100"
+                                    >
+                                    @error('proof')
+                                        <p class="mt-1 text-xs text-rose-600">{{ $message }}</p>
+                                    @enderror
+                                </div>
+
+                                <button type="submit" class="inline-flex items-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition cursor-pointer">
+                                    Kirim Bukti Pembayaran
+                                </button>
+                            </form>
                         </div>
-                        <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
-                            <dt class="text-xs text-slate-500">No. Rekening</dt>
-                            <dd class="mt-0.5 font-mono font-bold text-slate-900">{{ $bankInfo['bank_account_number'] }}</dd>
+                    @elseif ($booking->status === \App\Enums\BookingStatus::Pending)
+                        <div class="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+                            Bukti pembayaran Anda sudah diterima dan sedang diperiksa oleh Admin.
                         </div>
-                        <div class="rounded-xl bg-slate-50 p-3.5 border border-slate-100">
-                            <dt class="text-xs text-slate-500">Atas Nama</dt>
-                            <dd class="mt-0.5 font-bold text-slate-900">{{ $bankInfo['bank_account_holder'] }}</dd>
+                    @elseif ($booking->status === \App\Enums\BookingStatus::Confirmed)
+                        <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+                            Pembayaran terverifikasi! Jadwal penyewaan Anda sudah berstatus <strong>{{ $booking->rental?->status?->label() ?? 'Terjadwal' }}</strong>.
                         </div>
-                    </dl>
-                    <p class="mt-4 text-xs text-slate-500">
-                        Formulir unggah bukti transfer dan verifikasi pembayaran admin akan diaktifkan pada <strong>Phase 5 — Payment System</strong>.
-                    </p>
+                    @endif
+
+                    @if ($booking->payments->isNotEmpty())
+                        <div class="pt-5 border-t border-slate-200">
+                            <h3 class="text-sm font-bold text-slate-900 mb-3">Riwayat Pembayaran</h3>
+                            <div class="space-y-3">
+                                @foreach ($booking->payments->sortByDesc('id') as $payment)
+                                    @php
+                                        $payBadge = match ($payment->status) {
+                                            \App\Enums\PaymentStatus::Pending => 'bg-amber-50 text-amber-700',
+                                            \App\Enums\PaymentStatus::Verified => 'bg-emerald-50 text-emerald-700',
+                                            \App\Enums\PaymentStatus::Rejected => 'bg-rose-50 text-rose-700',
+                                        };
+                                    @endphp
+                                    <div class="rounded-xl border border-slate-200 p-4 text-sm">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <div>
+                                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $payBadge }}">
+                                                    {{ $payment->status->label() }}
+                                                </span>
+                                                <span class="ml-2 text-xs text-slate-500">
+                                                    Diunggah {{ $payment->paid_at?->format('d M Y, H:i') ?? $payment->created_at->format('d M Y, H:i') }}
+                                                </span>
+                                            </div>
+                                            @if ($payment->proof_path)
+                                                <a href="{{ route('payments.proof', $payment) }}" target="_blank" rel="noopener" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+                                                    Lihat Bukti &rarr;
+                                                </a>
+                                            @endif
+                                        </div>
+                                        @if ($payment->rejection_reason)
+                                            <div class="mt-2.5 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-800">
+                                                <strong>Alasan Penolakan:</strong> {{ $payment->rejection_reason }}
+                                            </div>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
 

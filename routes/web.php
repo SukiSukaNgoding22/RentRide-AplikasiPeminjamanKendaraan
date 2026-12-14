@@ -2,12 +2,15 @@
 
 use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\VehicleCategoryController;
 use App\Http\Controllers\Admin\VehicleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Customer\BookingController as CustomerBookingController;
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
+use App\Http\Controllers\Customer\PaymentController as CustomerPaymentController;
+use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\VehicleCatalogController;
 use Illuminate\Http\Request;
@@ -35,6 +38,9 @@ Route::middleware('auth')->group(function () {
         return redirect()->route($request->user()->dashboardRoute());
     })->name('dashboard');
 
+    Route::get('/payments/{payment}/proof', [PaymentProofController::class, 'show'])
+        ->name('payments.proof');
+
     Route::prefix('customer')
         ->name('customer.')
         ->middleware('role:customer')
@@ -46,6 +52,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/vehicles/{vehicle}/book', [CustomerBookingController::class, 'store'])->name('bookings.store');
             Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show'])->name('bookings.show');
             Route::patch('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel'])->name('bookings.cancel');
+            Route::post('/bookings/{booking}/payments', [CustomerPaymentController::class, 'store'])->name('bookings.payments.store');
         });
 
     Route::prefix('admin')
@@ -65,6 +72,11 @@ Route::middleware('auth')->group(function () {
             Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
             Route::get('/bookings/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');
             Route::patch('/bookings/{booking}/cancel', [AdminBookingController::class, 'cancel'])->name('bookings.cancel');
+
+            Route::get('/payments', [AdminPaymentController::class, 'index'])->name('payments.index');
+            Route::get('/payments/{payment}', [AdminPaymentController::class, 'show'])->name('payments.show');
+            Route::patch('/payments/{payment}/verify', [AdminPaymentController::class, 'verify'])->name('payments.verify');
+            Route::patch('/payments/{payment}/reject', [AdminPaymentController::class, 'reject'])->name('payments.reject');
         });
 
     Route::prefix('staff')
