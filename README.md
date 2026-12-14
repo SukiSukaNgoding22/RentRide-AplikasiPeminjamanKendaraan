@@ -1,96 +1,97 @@
 # RentRide — Vehicle Rental Management System
 
-RentRide adalah aplikasi manajemen penyewaan kendaraan (motor dan mobil) berbasis web untuk satu perusahaan rental kendaraan, dibangun dengan **Laravel 12**, **Blade + Tailwind CSS**, **MySQL 8.0**, serta **Docker Compose** (Nginx + PHP-FPM).
+RentRide adalah aplikasi manajemen penyewaan kendaraan (**mobil dan motor**) berbasis web untuk satu perusahaan rental kendaraan. Aplikasi dibangun menggunakan **Laravel 12** (MVC + Service Layer), **Blade + Tailwind CSS v4**, **MySQL 8.0**, serta **Docker Compose** (Nginx Alpine + PHP 8.3-FPM).
 
-## User Roles
+## Fitur Utama
 
-- **Customer:** Mencari kendaraan, mengecek ketersediaan tanggal, melakukan pemesanan, mengunggah bukti pembayaran, dan memantau status booking.
-- **Admin:** Mengelola kendaraan, kategori, pengguna, booking, verifikasi pembayaran, laporan, dan pengaturan aplikasi.
-- **Petugas (Staff):** Menangani serah terima kendaraan, verifikasi identitas, inspeksi pra/pasca sewa, pengembalian, serta biaya tambahan.
+### Customer
+- Registrasi, login, logout, dan pengelolaan profil (foto profil, identitas KTP/SIM, ubah kata sandi).
+- Katalog mobil & motor dengan pencarian (nama/merek/tipe), filter kategori, transmisi, urutan harga, dan filter ketersediaan berdasarkan rentang tanggal.
+- Detail kendaraan lengkap dengan galeri foto dan kalkulator ketersediaan + estimasi biaya.
+- Pemesanan kendaraan dengan proteksi konflik jadwal (*DB transaction* + *row-level locking*), kode booking unik, snapshot harga, batas waktu pembayaran otomatis (*auto-expiry*), dan pembatalan booking.
+- Informasi transfer bank manual, unggah bukti pembayaran (tersimpan di *private storage*), riwayat pembayaran, serta unggah ulang bukti jika pembayaran ditolak.
+
+### Admin (Sidebar Panel)
+- Dashboard statistik menyeluruh (armada, pengguna, pemesanan, penyewaan aktif, pembayaran menunggu verifikasi, pendapatan terverifikasi, 5 kendaraan terpopuler, dan booking terbaru).
+- CRUD Kategori Kendaraan dan CRUD Kendaraan beserta upload multi-foto, pemilihan foto utama, dan *soft delete*.
+- Manajemen Pemesanan dan Verifikasi / Penolakan Pembayaran (disertai alasan penolakan & pembuatan otomatis jadwal rental saat terverifikasi).
+- Pemantauan & audit Penyewaan (Rental), inspeksi kendaraan, dan biaya tambahan.
+- Laporan penyewaan & pendapatan berdasarkan periode serta peringkat kendaraan paling sering disewa.
+- Manajemen akun Customer & Petugas (tambah, ubah, aktifkan/nonaktifkan akun).
+- Pengaturan aplikasi (identitas perusahaan, rekening bank, batas waktu bayar, toleransi keterlambatan, dan tarif denda per jam).
+
+### Petugas / Staff (Sidebar Panel)
+- Dashboard operasional & jadwal penyewaan (Siap Serah Terima, Sedang Disewa, Riwayat Pengembalian).
+- Proses serah terima kendaraan dengan verifikasi identitas penyewa dan inspeksi sebelum sewa (*pre-rental*) beserta upload foto kondisi.
+- Proses pengembalian kendaraan dengan inspeksi sesudah sewa (*post-rental*), kalkulasi estimasi denda keterlambatan otomatis, serta pencatatan & pelunasan biaya tambahan (`late_fee`, `damage_fee`, `fuel_fee`, `other`).
 
 ## Tech Stack
 
-- **Backend:** PHP 8.3+, Laravel 12 (MVC + Service Layer)
-- **Frontend:** Blade, HTML5, CSS3, JavaScript, Tailwind CSS
+- **Backend:** PHP 8.3+, Laravel 12 (Eloquent ORM, Form Request Validation, Service Layer, RBAC Middleware)
+- **Frontend:** Blade, HTML5, CSS3, Vanilla JavaScript, Tailwind CSS v4 (Vite)
 - **Database:** MySQL 8.0
 - **Infrastructure:** Docker, Docker Compose, Nginx Alpine, PHP-FPM, phpMyAdmin (opsional)
 
-## Struktur Infrastruktur Docker
+## Arsitektur Docker
 
 ```text
 Browser → Nginx (port 8080) → PHP-FPM (app:9000) → Laravel → MySQL 8.0 (rentride-net)
 ```
 
-Database MySQL tidak diekspos ke host secara publik dan hanya dapat diakses melalui jaringan internal `rentride-net`.
+Database MySQL berjalan di jaringan internal `rentride-net` dan tidak diekspos ke port publik host.
 
-## Setup Lokal (Phase 1 — Project Initialization)
+## Instalasi & Menjalankan Lokal
 
 ### Prasyarat
 - Docker Engine / Docker Desktop dengan Docker Compose v2
 - Git
 
-### 1. Siapkan Environment Variable
-Salin `.env.example` menjadi `.env` lalu ganti `DB_PASSWORD` dan `DB_ROOT_PASSWORD` (sesuaikan juga `UID`/`GID` dengan output `id -u` dan `id -g` jika berbeda dari `1000`):
-
+### Langkah Setup
 ```bash
+# 1. Clone repository
+git clone https://github.com/SukiSukaNgoding22/RentRide-AplikasiPeminjamanKendaraan.git
+cd RentRide-AplikasiPeminjamanKendaraan
+
+# 2. Salin environment template lalu atur DB_PASSWORD & DB_ROOT_PASSWORD di .env
 cp .env.example .env
-```
 
-### 2. Build dan Jalankan Container
-```bash
+# 3. Build dan jalankan container (tambahkan --profile tools untuk phpMyAdmin)
 docker compose up -d --build
-```
 
-Untuk menyalakan **phpMyAdmin** (opsional) secara bersamaan:
-```bash
-docker compose --profile tools up -d
-```
-
-### 3. Inisialisasi Proyek Laravel 12 (Hanya Sekali saat Pertama Kali)
-Karena folder proyek sudah berisi dokumentasi dan konfigurasi Docker, instal Laravel 12 ke direktori sementara lalu salin tanpa menimpa file yang sudah ada (`cp -rn`):
-
-```bash
-docker compose exec app sh -c 'composer create-project laravel/laravel:^12.0 /tmp/laravel && rm -f /tmp/laravel/database/database.sqlite && cp -rn /tmp/laravel/. /var/www/html/ && rm -rf /tmp/laravel'
-```
-
-### 4. Generate App Key, Storage Link, Migrasi & Build Asset
-```bash
+# 4. Instal dependensi PHP & frontend, generate key, storage link, migrasi + seeder, dan build asset
+docker compose exec app composer install
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan storage:link
-docker compose exec app php artisan migrate
+docker compose exec app php artisan migrate --seed
 docker compose exec app npm install
 docker compose exec app npm run build
 ```
 
-Untuk mode development asset dengan Vite (hot reload):
-```bash
-docker compose exec app npm run dev -- --host 0.0.0.0
-```
-
-### 5. Inisialisasi Git Repository (Opsional)
-```bash
-git init
-git status
-```
-Pastikan file `.env` **tidak** muncul di daftar file yang akan di-commit.
-
-## Akses Pengembangan Lokal
+## Akses Aplikasi & Akun Demo
 
 - **Aplikasi:** `http://localhost:8080`
-- **phpMyAdmin (opsional, profile `tools`):** `http://localhost:8081`
+- **phpMyAdmin (opsional, `--profile tools`):** `http://localhost:8081`
 
-## Perintah Berguna
+Akun default dari seeder (kata sandi default: `password`, dapat disesuaikan via `SEED_DEFAULT_PASSWORD` di `.env`):
+- **Admin:** `admin@rentride.local` → `/admin/dashboard`
+- **Petugas:** `staff@rentride.local` → `/staff/dashboard`
+- **Customer:** `customer@rentride.local` → `/customer/dashboard`
+
+## Pengujian & Perintah Berguna
 
 ```bash
-# Cek status container
-docker compose ps
+# Jalankan seluruh automated tests (PHPUnit)
+docker compose exec app php artisan test
 
-# Lihat log Nginx / PHP-FPM / MySQL
-docker compose logs -f nginx app
+# Cek & rapikan format kode PHP (Laravel Pint)
+docker compose exec app ./vendor/bin/pint --test
 
-# Masuk ke shell container app
-docker compose exec app bash
+# Jalankan pembatalan otomatis booking kedaluwarsa secara manual
+docker compose exec app php artisan bookings:expire
 
-# Hentikan seluruh container
+# Mode development Vite (hot reload)
+docker compose exec app npm run dev -- --host 0.0.0.0
+
+# Hentikan container
 docker compose down
 ```
