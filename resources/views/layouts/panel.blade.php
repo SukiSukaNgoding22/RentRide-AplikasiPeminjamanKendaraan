@@ -5,9 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') — {{ config('app.name', 'RentRide') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-screen overflow-hidden bg-slate-50 text-slate-900 antialiased">
+<body class="h-screen overflow-hidden bg-slate-50 text-slate-900 antialiased font-sans">
     @php
         $user = auth()->user();
         $isAdmin = $user?->isAdmin() ?? false;
@@ -29,9 +33,8 @@
         >
             {{-- Brand --}}
             <div class="h-16 shrink-0 px-5 border-b border-slate-200 flex items-center justify-between">
-                <a href="{{ route($user ? $user->dashboardRoute() : 'home') }}" class="flex items-center gap-2.5 font-bold text-lg tracking-tight text-indigo-600">
-                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white text-sm font-extrabold">RR</span>
-                    <span>RentRide</span>
+                <a href="{{ route($user ? $user->dashboardRoute() : 'home') }}" class="inline-flex items-center">
+                    <x-brand-logo size="md" />
                 </a>
                 <button
                     id="sidebar-close-btn"

@@ -20,6 +20,20 @@ class PaymentProofController extends Controller
         abort_unless($isAllowed, 403, 'Anda tidak memiliki izin untuk mengakses bukti pembayaran ini.');
         abort_if(empty($payment->proof_path) || ! Storage::disk('local')->exists($payment->proof_path), 404);
 
-        return Storage::disk('local')->response($payment->proof_path);
+        $headers = [
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Security-Policy' => "default-src 'none'; sandbox",
+            'Cache-Control' => 'private, no-store, max-age=0',
+        ];
+
+        $isPdf = str_ends_with(strtolower($payment->proof_path), '.pdf');
+
+        if ($isPdf) {
+            $downloadName = 'bukti-pembayaran-'.($payment->booking?->booking_code ?? $payment->id).'.pdf';
+
+            return Storage::disk('local')->download($payment->proof_path, $downloadName, $headers);
+        }
+
+        return Storage::disk('local')->response($payment->proof_path, null, $headers);
     }
 }

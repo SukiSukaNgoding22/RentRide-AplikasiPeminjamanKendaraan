@@ -26,6 +26,9 @@ Thumbs.db
 
 # AI assistant & local specs
 /.ai/
+/.agent/
+/.agents/
+/.impeccable/
 /AGENTS.md
 /CLAUDE.md
 /GEMINI.md

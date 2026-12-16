@@ -48,6 +48,7 @@ class VehicleService
      *     search?: ?string,
      *     category_id?: mixed,
      *     transmission?: ?string,
+     *     min_passengers?: mixed,
      *     sort?: ?string,
      *     start_date?: ?string,
      *     end_date?: ?string
@@ -63,6 +64,9 @@ class VehicleService
             })
             ->when(! empty($filters['transmission']), function (Builder $query) use ($filters): void {
                 $query->where('transmission', (string) $filters['transmission']);
+            })
+            ->when(! empty($filters['min_passengers']), function (Builder $query) use ($filters): void {
+                $query->where('passenger_capacity', '>=', (int) $filters['min_passengers']);
             })
             ->when(! empty($filters['search']), function (Builder $query) use ($filters): void {
                 $term = '%'.trim((string) $filters['search']).'%';
@@ -111,8 +115,9 @@ class VehicleService
             ->where(function (Builder $query): void {
                 $this->scopeBlockingBookings($query);
             })
-            ->whereDate('start_date', '<', $end)
-            ->whereDate('end_date', '>', $start)
+            ->where(function (Builder $query) use ($start, $end): void {
+                $this->scopeOverlappingPeriod($query, $start, $end);
+            })
             ->exists();
     }
 
@@ -260,8 +265,28 @@ class VehicleService
     {
         $query->whereDoesntHave('bookings', function (Builder $bookingQuery) use ($startDate, $endDate): void {
             $this->scopeBlockingBookings($bookingQuery);
-            $bookingQuery->whereDate('start_date', '<', $endDate)
-                ->whereDate('end_date', '>', $startDate);
+            $this->scopeOverlappingPeriod($bookingQuery, $startDate, $endDate);
+        });
+    }
+
+    private function scopeOverlappingPeriod(Builder $bookingQuery, string $startDate, string $endDate): void
+    {
+        $today = now()->toDateString();
+
+        $bookingQuery->where(function (Builder $periodQuery) use ($startDate, $endDate, $today): void {
+            $periodQuery->where(function (Builder $overlap) use ($startDate, $endDate): void {
+                $overlap->whereDate('start_date', '<', $endDate)
+                    ->whereDate('end_date', '>', $startDate);
+            });
+
+            if ($startDate <= $today) {
+                $periodQuery->orWhere(function (Builder $overdueOngoing) use ($today): void {
+                    $overdueOngoing->whereDate('end_date', '<=', $today)
+                        ->whereHas('rental', function (Builder $rental): void {
+                            $rental->where('status', RentalStatus::Ongoing->value);
+                        });
+                });
+            }
         });
     }
 

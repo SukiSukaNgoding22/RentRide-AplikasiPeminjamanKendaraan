@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\BookingStatus;
+use App\Enums\RentalStatus;
 use App\Enums\VehicleStatus;
 use App\Models\Booking;
+use App\Models\Rental;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\VehicleCategory;
@@ -240,5 +242,106 @@ class VehicleManagementTest extends TestCase
             ->assertSee('Kendaraan Tersedia!')
             ->assertSee('2 hari')
             ->assertSee('220.000');
+    }
+
+    public function test_catalog_validates_partial_dates_filters_by_capacity_and_shows_total_estimate(): void
+    {
+        $mobil = VehicleCategory::factory()->create(['name' => 'Mobil']);
+        $motor = VehicleCategory::factory()->create(['name' => 'Motor']);
+
+        Vehicle::factory()->create([
+            'category_id' => $mobil->id,
+            'name' => 'Toyota Innova Zenix',
+            'passenger_capacity' => 7,
+            'price_per_day' => 650000,
+            'status' => VehicleStatus::Available,
+        ]);
+
+        Vehicle::factory()->create([
+            'category_id' => $motor->id,
+            'name' => 'Yamaha NMAX',
+            'passenger_capacity' => 2,
+            'price_per_day' => 125000,
+            'status' => VehicleStatus::Available,
+        ]);
+
+        // Partial date (start_date without end_date) must fail validation
+        $this->from(route('vehicles.index'))
+            ->get(route('vehicles.index', [
+                'start_date' => now()->addDay()->toDateString(),
+            ]))
+            ->assertRedirect(route('vehicles.index'))
+            ->assertSessionHasErrors('end_date');
+
+        // Over 30 days duration must fail validation
+        $this->from(route('vehicles.index'))
+            ->get(route('vehicles.index', [
+                'start_date' => now()->addDay()->toDateString(),
+                'end_date' => now()->addDays(35)->toDateString(),
+            ]))
+            ->assertRedirect(route('vehicles.index'))
+            ->assertSessionHasErrors('end_date');
+
+        // Filter by minimum passenger capacity
+        $this->get(route('vehicles.index', ['min_passengers' => 5]))
+            ->assertOk()
+            ->assertSee('Toyota Innova Zenix')
+            ->assertDontSee('Yamaha NMAX');
+
+        // Valid date range renders multi-day total price preview on cards
+        $this->get(route('vehicles.index', [
+            'start_date' => now()->addDays(2)->toDateString(),
+            'end_date' => now()->addDays(5)->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertSee('Total 3 hari:')
+            ->assertSee('1.950.000')
+            ->assertSee('375.000');
+    }
+
+    public function test_catalog_excludes_vehicle_with_overdue_ongoing_rental_for_today(): void
+    {
+        $mobil = VehicleCategory::factory()->create(['name' => 'Mobil']);
+        $customer = User::factory()->customer()->create();
+
+        $overdueCar = Vehicle::factory()->create([
+            'category_id' => $mobil->id,
+            'name' => 'Honda Brio Overdue',
+            'status' => VehicleStatus::Available,
+        ]);
+
+        $readyCar = Vehicle::factory()->create([
+            'category_id' => $mobil->id,
+            'name' => 'Daihatsu Terios Ready',
+            'status' => VehicleStatus::Available,
+        ]);
+
+        $overdueBooking = Booking::query()->create([
+            'user_id' => $customer->id,
+            'vehicle_id' => $overdueCar->id,
+            'booking_code' => 'RR-OVERDUE-001',
+            'start_date' => now()->subDays(4)->toDateString(),
+            'end_date' => now()->subDay()->toDateString(),
+            'total_days' => 3,
+            'price_per_day' => 300000,
+            'total_price' => 900000,
+            'status' => BookingStatus::Confirmed,
+        ]);
+
+        Rental::query()->create([
+            'booking_id' => $overdueBooking->id,
+            'pickup_at' => now()->subDays(4),
+            'expected_return_at' => now()->subDay(),
+            'status' => RentalStatus::Ongoing,
+        ]);
+
+        // Checking availability starting today must exclude the unreturned overdue vehicle
+        $this->get(route('vehicles.index', [
+            'start_date' => now()->toDateString(),
+            'end_date' => now()->addDays(2)->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertSee('Daihatsu Terios Ready')
+            ->assertDontSee('Honda Brio Overdue');
     }
 }

@@ -18,6 +18,12 @@ use Illuminate\Validation\ValidationException;
 
 class BookingService
 {
+    public const MAX_UNPAID_BOOKINGS_PER_CUSTOMER = 2;
+
+    public const MAX_RENTAL_DAYS = 30;
+
+    public const MAX_ADVANCE_DAYS = 90;
+
     public function __construct(
         private readonly VehicleService $vehicleService
     ) {}
@@ -56,6 +62,18 @@ class BookingService
             ]);
         }
 
+        if ($start->gt(now()->startOfDay()->addDays(self::MAX_ADVANCE_DAYS))) {
+            throw ValidationException::withMessages([
+                'start_date' => 'Pemesanan maksimal dilakukan '.self::MAX_ADVANCE_DAYS.' hari sebelum tanggal mulai sewa.',
+            ]);
+        }
+
+        if ((int) $start->diffInDays($end) > self::MAX_RENTAL_DAYS) {
+            throw ValidationException::withMessages([
+                'end_date' => 'Durasi sewa maksimal adalah '.self::MAX_RENTAL_DAYS.' hari per pemesanan.',
+            ]);
+        }
+
         $expiryMinutes = max(15, (int) Setting::getValue('booking_payment_expiry_minutes', 120));
 
         return DB::transaction(function () use ($customer, $vehicle, $start, $end, $data, $expiryMinutes): Booking {
@@ -71,8 +89,22 @@ class BookingService
                 ]);
             }
 
-            // Release any overdue unpaid bookings for this vehicle inside the same lock
-            $this->expireOverdueBookings($lockedVehicle->id);
+            // Release any overdue unpaid bookings before enforcing limits & availability
+            $this->expireOverdueBookings();
+
+            $activeUnpaidCount = Booking::query()
+                ->where('user_id', $customer->id)
+                ->where('status', BookingStatus::AwaitingPayment->value)
+                ->where(function (Builder $q): void {
+                    $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                })
+                ->count();
+
+            if ($activeUnpaidCount >= self::MAX_UNPAID_BOOKINGS_PER_CUSTOMER) {
+                throw ValidationException::withMessages([
+                    'booking' => 'Anda masih memiliki '.self::MAX_UNPAID_BOOKINGS_PER_CUSTOMER.' pemesanan yang menunggu pembayaran. Selesaikan atau batalkan terlebih dahulu sebelum membuat pemesanan baru.',
+                ]);
+            }
 
             $startDate = $start->toDateString();
             $endDate = $end->toDateString();

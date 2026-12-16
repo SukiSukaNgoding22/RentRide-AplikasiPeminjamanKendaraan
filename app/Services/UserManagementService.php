@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class UserManagementService
@@ -84,6 +85,10 @@ class UserManagementService
 
         $target->update($payload);
 
+        if (! $payload['is_active']) {
+            $this->terminateUserSessions($target);
+        }
+
         return $target->refresh();
     }
 
@@ -102,6 +107,19 @@ class UserManagementService
             'is_active' => ! $target->is_active,
         ]);
 
+        if (! $target->is_active) {
+            $this->terminateUserSessions($target);
+        }
+
         return $target->refresh();
+    }
+
+    private function terminateUserSessions(User $user): void
+    {
+        if (config('session.driver') === 'database') {
+            DB::table((string) config('session.table', 'sessions'))
+                ->where('user_id', $user->id)
+                ->delete();
+        }
     }
 }

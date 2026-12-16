@@ -16,6 +16,12 @@
             </div>
         @enderror
 
+        @error('booking')
+            <div class="mb-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                {{ $message }}
+            </div>
+        @enderror
+
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div class="lg:col-span-2">
                 <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">

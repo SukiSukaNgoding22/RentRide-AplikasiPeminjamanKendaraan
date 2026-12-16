@@ -15,6 +15,7 @@ use App\Http\Controllers\Customer\BookingController as CustomerBookingController
 use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
 use App\Http\Controllers\Customer\PaymentController as CustomerPaymentController;
 use App\Http\Controllers\Customer\ProfileController as CustomerProfileController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\RentalController as StaffRentalController;
@@ -22,22 +23,24 @@ use App\Http\Controllers\VehicleCatalogController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-})->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 Route::get('/vehicles', [VehicleCatalogController::class, 'index'])->name('vehicles.index');
 Route::get('/vehicles/{vehicle}', [VehicleCatalogController::class, 'show'])->name('vehicles.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::post('/login', [LoginController::class, 'store'])
+        ->middleware('throttle:login')
+        ->name('login.store');
 
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
-    Route::post('/register', [RegisterController::class, 'store'])->name('register.store');
+    Route::post('/register', [RegisterController::class, 'store'])
+        ->middleware('throttle:register')
+        ->name('register.store');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/dashboard', function (Request $request) {
@@ -55,14 +58,18 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/bookings', [CustomerBookingController::class, 'index'])->name('bookings.index');
             Route::get('/vehicles/{vehicle}/book', [CustomerBookingController::class, 'create'])->name('bookings.create');
-            Route::post('/vehicles/{vehicle}/book', [CustomerBookingController::class, 'store'])->name('bookings.store');
+            Route::post('/vehicles/{vehicle}/book', [CustomerBookingController::class, 'store'])
+                ->middleware('throttle:booking-create')
+                ->name('bookings.store');
             Route::get('/bookings/{booking}', [CustomerBookingController::class, 'show'])->name('bookings.show');
             Route::patch('/bookings/{booking}/cancel', [CustomerBookingController::class, 'cancel'])->name('bookings.cancel');
             Route::post('/bookings/{booking}/payments', [CustomerPaymentController::class, 'store'])->name('bookings.payments.store');
 
             Route::get('/profile', [CustomerProfileController::class, 'edit'])->name('profile.edit');
             Route::put('/profile', [CustomerProfileController::class, 'update'])->name('profile.update');
-            Route::put('/profile/password', [CustomerProfileController::class, 'updatePassword'])->name('profile.password');
+            Route::put('/profile/password', [CustomerProfileController::class, 'updatePassword'])
+                ->middleware('throttle:password-update')
+                ->name('profile.password');
         });
 
     Route::prefix('admin')
